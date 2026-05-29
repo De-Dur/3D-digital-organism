@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Real 3D Digital Organism</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: Arial, Helvetica, sans-serif;
+}
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+canvas { display: block; touch-action: none; }
+.panel {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  height: 38vh;
+  max-height: 360px;
+  z-index: 20;
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: transparent;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 79, 160, 0.24);
+  box-shadow: 0 0 0 1px rgba(255, 79, 160, 0.08) inset;
+}
+.panel::-webkit-scrollbar { width: 5px; }
+.panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 79, 160, 0.45);
+  border-radius: 30px;
+}
+.panel-title {
+  color: rgba(255,255,255,0.88);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: 0 0 10px 0;
+  text-shadow: 0 0 10px rgba(0,0,0,0.8);
+}
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 10px;
+}
+.controls-grid .control { margin-bottom: 0; min-width: 0; }
+.controls-grid .control label { font-size: 10px; gap: 6px; }
+.controls-grid input[type="range"] { height: 20px; }
+@media (max-width: 360px) {
+  .controls-grid { column-gap: 8px; }
+  .controls-grid .control label { font-size: 9px; }
+}
+.btn, .mode-btn {
+  width: 100%;
+  padding: 9px 8px;
+  border: 1px solid rgba(255, 130, 205, 0.55);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.95);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-shadow: 0 0 8px rgba(0,0,0,0.85);
+}
+.mode-btn.active {
+  background: rgba(255, 79, 160, 0.16);
+  border-color: rgba(255, 170, 225, 0.78);
+}
+.btn:disabled { opacity: 0.65; cursor: wait; }
+.control { margin-bottom: 9px; }
+.control label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #ff8fc4;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  text-shadow: 0 0 10px rgba(0,0,0,0.9);
+}
+.value { color: rgba(255,255,255,0.84); font-size: 10px; }
+input[type="range"] {
+  width: 100%;
+  height: 18px;
+  appearance: none;
+  background: transparent;
+  outline: none;
+  margin: 0;
+  accent-color: #ff4fa0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #ff4fa0 0%,
+    #ff4fa0 var(--fill, 50%),
+    rgba(220,220,230,0.9) var(--fill, 50%),
+    rgba(220,220,230,0.9) 100%
+  );
+  box-shadow: 0 0 10px rgba(0,0,0,0.75);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #8e8e94;
+  border: 2px solid rgba(240,240,245,0.95);
+  margin-top: -5.5px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.85);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(220,220,230,0.9);
+}
+input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: #ff4fa0;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #8e8e94;
+  border: 2px solid rgba(240,240,245,0.95);
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="panel">
+    <div class="panel-title">Real 3D Digital Organism</div>
+
+    <div class="button-row">
+      <button class="btn" id="exportMp4">Export .MP4</button>
+      <button class="btn" id="exportPng">Export PNG</button>
+      <button class="btn" id="exportObj">Export .OBJ</button>
+      <button class="btn" id="exportGlb">Export .GLB</button>
+      <button class="btn" id="randomize">Randomize</button>
+      <button class="btn" id="colorCycle">Color: White</button>
+    </div>
+
+    <div class="mode-row">
+      <button class="mode-btn active" data-mode="0">Hybrid</button>
+      <button class="mode-btn" data-mode="1">Dots</button>
+      <button class="mode-btn" data-mode="2">Fine</button>
+    </div>
+
+    <div class="controls-grid">
+      <div class="control"><label>Digital Grid <span class="value" id="gridVal"></span></label><input id="grid" type="range" min="0" max="100" value="12"></div>
+      <div class="control"><label>Tilt <span class="value" id="tiltVal"></span></label><input id="tilt" type="range" min="-90" max="90" value="6"></div>
+      <div class="control"><label>Scale <span class="value" id="scaleVal"></span></label><input id="scale" type="range" min="60" max="300" value="118"></div>
+      <div class="control"><label>Center X <span class="value" id="centerXVal"></span></label><input id="centerX" type="range" min="-100" max="100" value="0"></div>
+      <div class="control"><label>Center Y <span class="value" id="centerYVal"></span></label><input id="centerY" type="range" min="-100" max="100" value="0"></div>
+      <div class="control"><label>Head Position <span class="value" id="headPosVal"></span></label><input id="headPos" type="range" min="-100" max="100" value="0"></div>
+      <div class="control"><label>Tail Position <span class="value" id="tailPosVal"></span></label><input id="tailPos" type="range" min="-100" max="100" value="0"></div>
+      <div class="control"><label>3D Depth <span class="value" id="depthVal"></span></label><input id="depth" type="range" min="0" max="100" value="70"></div>
+      <div class="control"><label>3D Orbit <span class="value" id="orbitVal"></span></label><input id="orbit" type="range" min="0" max="100" value="68"></div>
+      <div class="control"><label>Body Articles <span class="value" id="segmentsVal"></span></label><input id="segments" type="range" min="12" max="64" value="34"></div>
+      <div class="control"><label>Dots Per Article <span class="value" id="bodyDotsVal"></span></label><input id="bodyDots" type="range" min="8" max="56" value="28"></div>
+      <div class="control"><label>Fiber Amount <span class="value" id="fibersVal"></span></label><input id="fibers" type="range" min="25" max="240" value="105"></div>
+      <div class="control"><label>Fiber Dots <span class="value" id="fiberDotsVal"></span></label><input id="fiberDots" type="range" min="5" max="40" value="22"></div>
+      <div class="control"><label>Head Fibers Amount <span class="value" id="headFiberAmountVal"></span></label><input id="headFiberAmount" type="range" min="0" max="100" value="54"></div>
+      <div class="control"><label>Head Fibers Length <span class="value" id="headFiberLengthVal"></span></label><input id="headFiberLength" type="range" min="40" max="300" value="220"></div>
+      <div class="control"><label>Tail Fibers Length <span class="value" id="tailFiberLengthVal"></span></label><input id="tailFiberLength" type="range" min="40" max="300" value="145"></div>
+      <div class="control"><label>Side Fibers Amount <span class="value" id="sideFiberAmountVal"></span></label><input id="sideFiberAmount" type="range" min="0" max="140" value="72"></div>
+      <div class="control"><label>Side Fibers Length <span class="value" id="sideFiberLengthVal"></span></label><input id="sideFiberLength" type="range" min="40" max="300" value="210"></div>
+      <div class="control"><label>Body Thickness <span class="value" id="thicknessVal"></span></label><input id="thickness" type="range" min="20" max="130" value="66"></div>
+      <div class="control"><label>Fin Spread <span class="value" id="spreadVal"></span></label><input id="spread" type="range" min="20" max="220" value="98"></div>
+      <div class="control"><label>Asymmetry <span class="value" id="asymVal"></span></label><input id="asym" type="range" min="0" max="130" value="78"></div>
+      <div class="control"><label>Movement <span class="value" id="speedVal"></span></label><input id="speed" type="range" min="0" max="100" value="42"></div>
+      <div class="control"><label>Curl <span class="value" id="curlVal"></span></label><input id="curl" type="range" min="0" max="160" value="72"></div>
+      <div class="control"><label>Dot Size <span class="value" id="dotSizeVal"></span></label><input id="dotSize" type="range" min="20" max="110" value="54"></div>
+      <div class="control"><label>Brightness <span class="value" id="brightnessVal"></span></label><input id="brightness" type="range" min="30" max="130" value="92"></div>
+      <div class="control"><label>Contrast <span class="value" id="contrastVal"></span></label><input id="contrast" type="range" min="80" max="180" value="126"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const ids = [
+  'grid','tilt','scale','centerX','centerY','headPos','tailPos','depth','orbit',
+  'segments','bodyDots','fibers','fiberDots','headFiberAmount','headFiberLength','tailFiberLength','sideFiberAmount','sideFiberLength','thickness','spread','asym',
+  'speed','curl','dotSize','brightness','contrast'
+];
+
+const controls = {};
+ids.forEach(id => controls[id] = document.getElementById(id));
+let seed = 3187.42;
+let mode = 0;
+let colorMode = 0;
+let isRecordingVideo = false;
+
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 1);
+app.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 2000);
+scene.add(camera);
+
+const root = new THREE.Group();
+scene.add(root);
+
+const organismGroup = new THREE.Group();
+root.add(organismGroup);
+
+renderer.domElement.style.touchAction = 'none';
+
+const interaction = {
+  orbitX: 0,
+  orbitY: 0,
+  panX: 0,
+  panY: 0,
+  zoom: 1,
+  mode: null,
+  isMouseDown: false,
+  lastX: 0,
+  lastY: 0,
+  pinchStartDist: 0,
+  pinchStartScale: 1
+};
+
+function clampValue(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+
+function setSliderValue(id, value) {
+  const el = controls[id];
+  if (!el) return;
+  const min = Number(el.min);
+  const max = Number(el.max);
+  el.value = clampValue(value, min, max);
+  updateSliderFill(el);
+  updateValues();
+}
+
+function getTouchDistance(touches) {
+  const dx = touches[1].clientX - touches[0].clientX;
+  const dy = touches[1].clientY - touches[0].clientY;
+  return Math.hypot(dx, dy);
+}
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 0) {
+    interaction.mode = 'orbit';
+  } else if (e.button === 1) {
+    interaction.mode = 'pan';
+  } else {
+    return;
+  }
+  interaction.isMouseDown = true;
+  interaction.lastX = e.clientX;
+  interaction.lastY = e.clientY;
+  e.preventDefault();
+});
+
+window.addEventListener('mousemove', e => {
+  if (!interaction.isMouseDown || !interaction.mode) return;
+  const dx = e.clientX - interaction.lastX;
+  const dy = e.clientY - interaction.lastY;
+  interaction.lastX = e.clientX;
+  interaction.lastY = e.clientY;
+
+  if (interaction.mode === 'orbit') {
+    interaction.orbitY += dx * 0.008;
+    interaction.orbitX += dy * 0.008;
+    interaction.orbitX = clampValue(interaction.orbitX, -1.4, 1.4);
+  } else if (interaction.mode === 'pan') {
+    interaction.panX += dx * 0.35;
+    interaction.panY -= dy * 0.35;
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  interaction.isMouseDown = false;
+  interaction.mode = null;
+});
+
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  const zoomFactor = Math.exp(-e.deltaY * 0.0012);
+  interaction.zoom = clampValue(interaction.zoom * zoomFactor, 0.45, 3.2);
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    interaction.mode = 'touchOrbit';
+    interaction.lastX = e.touches[0].clientX;
+    interaction.lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    interaction.mode = 'pinch';
+    interaction.pinchStartDist = getTouchDistance(e.touches);
+    interaction.pinchStartScale = Number(controls.scale.value);
+  }
+  e.preventDefault();
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchmove', e => {
+  if (interaction.mode === 'touchOrbit' && e.touches.length === 1) {
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    const dx = x - interaction.lastX;
+    const dy = y - interaction.lastY;
+    interaction.lastX = x;
+    interaction.lastY = y;
+    interaction.orbitY += dx * 0.008;
+    interaction.orbitX += dy * 0.008;
+    interaction.orbitX = clampValue(interaction.orbitX, -1.4, 1.4);
+  } else if (interaction.mode === 'pinch' && e.touches.length === 2) {
+    const dist = getTouchDistance(e.touches);
+    const ratio = dist / Math.max(1, interaction.pinchStartDist);
+    setSliderValue('scale', interaction.pinchStartScale * ratio);
+  }
+  e.preventDefault();
+}, { passive: false });
+
+renderer.domElement.addEventListener('touchend', e => {
+  if (e.touches.length === 1) {
+    interaction.mode = 'touchOrbit';
+    interaction.lastX = e.touches[0].clientX;
+    interaction.lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 0) {
+    interaction.mode = null;
+  }
+});
+
+function makePointTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.98)');
+  grad.addColorStop(0.65, 'rgba(255,255,255,0.35)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(c);
+}
+
+const pointTexture = makePointTexture();
+
+const colorOptions = [
+  { name: 'White', color: 0xffffff },
+  { name: 'Pink', color: 0xff8fc4 },
+  { name: 'Ice', color: 0xbdf6ff },
+  { name: 'Green', color: 0xa6ffbf },
+  { name: 'Violet', color: 0xd9a6ff }
+];
+
+function getCurrentColorHex() {
+  return colorOptions[colorMode].color;
+}
+
+function updateColorButton() {
+  const btn = document.getElementById('colorCycle');
+  if (btn) btn.textContent = 'Color: ' + colorOptions[colorMode].name;
+}
+
+let pointsObj = null;
+let linesObj = null;
+let dynamicFiberInfo = [];
+let dynamicBodyInfo = [];
+let basePointSize = 6;
+
+function val(id) { return Number(controls[id].value); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function fract(x) { return x - Math.floor(x); }
+function rand(n) { return fract(Math.sin(n * 19.191 + seed * 31.313) * 43758.5453); }
+function snap(v, grid) {
+  if (grid <= 0.02) return v;
+  const g = 1.2 + grid * 7.5;
+  return Math.round(v / g) * g;
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function params() {
+  return {
+    grid: val('grid') / 100,
+    scale: val('scale') / 100,
+    centerX: val('centerX') / 100,
+    centerY: val('centerY') / 100,
+    headPos: val('headPos') / 100,
+    tailPos: val('tailPos') / 100,
+    depth: val('depth') / 100,
+    orbit: val('orbit') / 100,
+    segments: val('segments'),
+    bodyDots: val('bodyDots'),
+    fibers: val('fibers'),
+    fiberDots: val('fiberDots'),
+    headFiberAmount: val('headFiberAmount'),
+    headFiberLength: val('headFiberLength') / 100,
+    tailFiberLength: val('tailFiberLength') / 100,
+    sideFiberAmount: val('sideFiberAmount'),
+    sideFiberLength: val('sideFiberLength') / 100,
+    thickness: val('thickness') / 100,
+    spread: val('spread') / 100,
+    asym: val('asym') / 100,
+    speed: val('speed') / 100,
+    curl: val('curl') / 100,
+    dotSize: val('dotSize') / 100,
+    brightness: val('brightness') / 100,
+    contrast: val('contrast') / 100,
+    tilt: val('tilt') * Math.PI / 180
+  };
+}
+
+function updateSliderFill(input) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const value = Number(input.value);
+  const pct = ((value - min) / (max - min)) * 100;
+  input.style.setProperty('--fill', pct + '%');
+}
+
+function updateValues() {
+  ids.forEach(id => {
+    const el = document.getElementById(id + 'Val');
+    if (el) el.textContent = controls[id].value;
+  });
+}
+
+function baseSpine(u, P) {
+  const len = 235;
+  const x = -len * 0.5 + u * len;
+  const swim = Math.sin(u * Math.PI * 1.25 + seed * 0.01) * 24;
+  const micro = Math.sin(u * 8.5 + seed) * 7;
+  const lift = Math.pow(clamp((u - 0.6) / 0.4, 0, 1), 1.6) * 44;
+  const asym = (u - 0.32) * 34 * P.asym;
+  const headRise = Math.pow(clamp((u - 0.72) / 0.28, 0, 1), 1.2) * 16;
+  const y = swim + micro + asym - lift - headRise;
+  const z = Math.sin(u * Math.PI * 2.1 + seed * 0.2) * 24 * P.depth + Math.cos(u * 6.2 + seed * 0.1) * 5;
+  return new THREE.Vector3(x, y, z);
+}
+
+function tangentAt(u, P) {
+  const e = 0.002;
+  const a = baseSpine(clamp(u - e, 0, 1), P);
+  const b = baseSpine(clamp(u + e, 0, 1), P);
+  return b.sub(a).normalize();
+}
+
+function frameAt(u, P) {
+  const tangent = tangentAt(u, P);
+  let up = new THREE.Vector3(0, 1, 0);
+  if (Math.abs(tangent.dot(up)) > 0.92) up = new THREE.Vector3(0, 0, 1);
+  const side = new THREE.Vector3().crossVectors(tangent, up).normalize();
+  const normal = new THREE.Vector3().crossVectors(side, tangent).normalize();
+  return { tangent, side, normal };
+}
+
+function radiusAt(u, P) {
+  const body = Math.pow(Math.sin(Math.PI * u), 0.74);
+  return 42 * P.thickness * body * (0.88 + Math.sin(u * 9 + seed) * 0.12);
+}
+
+function clearOrganism() {
+  while (organismGroup.children.length) {
+    const child = organismGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) child.material.dispose();
+  }
+  pointsObj = null;
+  linesObj = null;
+  dynamicFiberInfo = [];
+  dynamicBodyInfo = [];
+}
+
+
+function old2DFiberControl(info, P, time = 0) {
+  const base = baseSpine(info.u, P);
+  const frame = frameAt(info.u, P);
+  const r = radiusAt(clamp(info.u + 0.03, 0, 1), P);
+  const tg = frame.tangent.clone();
+  const n = frame.normal.clone();   // this is the 2D-style side direction
+  const z = frame.side.clone();     // this gives real 3D depth variation
+  const rr = info.rr;
+  const side = info.side;
+  const wave = Math.sin(time * (0.7 + P.speed) + info.bias * 0.33 + seed) * (8 + P.curl * 18);
+
+  let start, c1, c2, end, len;
+
+  if (info.kind === 'head') {
+    len = (42 + rr * 40) * P.spread * P.headFiberLength;
+    start = base.clone()
+      .add(n.clone().multiplyScalar(r * side * (0.62 + rr * 0.28)))
+      .add(tg.clone().multiplyScalar(P.headPos * 38));
+
+    // Head protrusions grow FORWARD from the head tip, not backward.
+    c1 = start.clone()
+      .add(tg.clone().multiplyScalar(len * 0.18))
+      .add(n.clone().multiplyScalar(side * len * 0.22))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 10 * P.depth));
+
+    c2 = start.clone()
+      .add(tg.clone().multiplyScalar(len * 0.46))
+      .add(n.clone().multiplyScalar(side * len * 0.58 + wave * 0.40))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 28 * P.depth));
+
+    end = start.clone()
+      .add(tg.clone().multiplyScalar(len * 0.72))
+      .add(n.clone().multiplyScalar(side * len * (0.82 + rr * 0.22) + wave))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 46 * P.depth));
+  } else if (info.kind === 'tail') {
+    len = (30 + rr * 32) * P.spread * P.tailFiberLength;
+    start = base.clone()
+      .add(n.clone().multiplyScalar(r * side * (0.52 + rr * 0.22)))
+      .add(tg.clone().multiplyScalar(P.tailPos * 38));
+
+    c1 = start.clone()
+      .add(tg.clone().multiplyScalar(-len * 0.24))
+      .add(n.clone().multiplyScalar(side * len * 0.07));
+
+    c2 = start.clone()
+      .add(tg.clone().multiplyScalar(-len * 0.60))
+      .add(n.clone().multiplyScalar(side * len * 0.24 + wave * 0.25))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 24 * P.depth));
+
+    end = start.clone()
+      .add(tg.clone().multiplyScalar(-len * 0.90))
+      .add(n.clone().multiplyScalar(side * len * 0.36 + wave * 0.55))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 38 * P.depth));
+  } else {
+    // Same behavior as the old 2D drawSideFibers: grows out from BOTH sides.
+    len = (34 + (1 - info.u) * 92 + rr * 34) * P.spread * P.sideFiberLength;
+    start = base.clone()
+      .add(n.clone().multiplyScalar(r * side * (0.70 + rr * 0.18)));
+
+    c1 = start.clone()
+      .add(tg.clone().multiplyScalar(-len * 0.22))
+      .add(n.clone().multiplyScalar(side * len * 0.10));
+
+    c2 = start.clone()
+      .add(tg.clone().multiplyScalar(-len * 0.68))
+      .add(n.clone().multiplyScalar(side * len * (0.42 + rr * 0.24) + wave * 0.30))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 34 * P.depth));
+
+    end = start.clone()
+      .add(tg.clone().multiplyScalar(-len))
+      .add(n.clone().multiplyScalar(side * len * (0.55 + rr * 0.40) + wave))
+      .add(z.clone().multiplyScalar((rr - 0.5) * 60 * P.depth));
+  }
+
+  return { start, c1, c2, end };
+}
+
+function old2DPointOnFiber(ctrl, t) {
+  return new THREE.Vector3(
+    bez(ctrl.start.x, ctrl.c1.x, ctrl.c2.x, ctrl.end.x, t),
+    bez(ctrl.start.y, ctrl.c1.y, ctrl.c2.y, ctrl.end.y, t),
+    bez(ctrl.start.z, ctrl.c1.z, ctrl.c2.z, ctrl.end.z, t)
+  );
+}
+
+function buildOrganism() {
+  clearOrganism();
+  const P = params();
+  basePointSize = 7.5 * P.dotSize;
+
+  const pointPositions = [];
+  const pointSizes = [];
+  const linePositions = [];
+  dynamicBodyInfo = [];
+  dynamicFiberInfo = [];
+
+  const segs = P.segments;
+  const ringCount = Math.max(12, Math.floor(P.bodyDots * 1.7));
+  const ringStore = [];
+
+  for (let i = 0; i < segs; i++) {
+    const u = i / (segs - 1);
+    const p = baseSpine(u, P);
+    const { tangent, side, normal } = frameAt(u, P);
+    const r = radiusAt(u, P);
+    const ring = [];
+
+    for (let j = 0; j < ringCount; j++) {
+      const a = (j / ringCount) * Math.PI * 2;
+      const squash = 0.78 + Math.sin(a * 2 + u * 3.4) * 0.10;
+      const twist = Math.sin(u * 4.8 + seed * 0.2) * 0.45;
+      const ca = Math.cos(a + twist);
+      const sa = Math.sin(a + twist);
+      const radial = new THREE.Vector3()
+        .copy(side).multiplyScalar(ca * r)
+        .add(new THREE.Vector3().copy(normal).multiplyScalar(sa * r * squash));
+      const pos = new THREE.Vector3().copy(p).add(radial);
+
+      pos.x = snap(pos.x, P.grid);
+      pos.y = snap(pos.y, P.grid);
+      pos.z = snap(pos.z, P.grid);
+
+      ring.push(pos.clone());
+      pointPositions.push(pos.x, pos.y, pos.z);
+      pointSizes.push((0.75 + Math.abs(ca) * 0.9 + rand(i * 8 + j) * 0.35) * basePointSize);
+      dynamicBodyInfo.push({ index: dynamicBodyInfo.length, u, a, squash, ringR: r });
+
+      if (mode === 0 && j > 0) {
+        const prev = ring[j - 1];
+        linePositions.push(prev.x, prev.y, prev.z, pos.x, pos.y, pos.z);
+      }
+    }
+
+    if (mode === 0) {
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      linePositions.push(first.x, first.y, first.z, last.x, last.y, last.z);
+    }
+
+    ringStore.push(ring);
+
+    if (mode !== 1 && i > 0) {
+      const prevRing = ringStore[i - 1];
+      const step = mode === 2 ? 6 : 4;
+      for (let j = 0; j < ringCount; j += step) {
+        const a = prevRing[j % ringCount];
+        const b = ring[j % ringCount];
+        linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+  }
+
+  function addFiber(anchorU, sideSign, lenMult, biasSeed, tail = false, style = 'side') {
+    const P = params();
+    const base = baseSpine(anchorU, P);
+    const frame = frameAt(anchorU, P);
+    const r = radiusAt(anchorU, P);
+
+    const offsetRand = rand(biasSeed + 0.31);
+    const bendRand = rand(biasSeed + 8.3);
+    const depthRand = rand(biasSeed + 13.7);
+
+    let offsetSideCoeff, offsetNormalCoeff;
+    let bendSideCoeff, bendNormalCoeff;
+    let driftSign, driftMul, bendAmt;
+    let depthSideCoeff, depthNormalCoeff;
+
+    if (style === 'dorsal') {
+      // Strong upper protrusions growing from the top of the body.
+      offsetSideCoeff = sideSign * (0.08 + offsetRand * 0.07);
+      offsetNormalCoeff = 0.95 + offsetRand * 0.34;
+      bendSideCoeff = sideSign * (0.22 + bendRand * 0.16);
+      bendNormalCoeff = 1.0;
+      driftSign = -1;
+      driftMul = tail ? 1.20 : 0.98;
+      bendAmt = 22 + bendRand * 42;
+      depthSideCoeff = (depthRand - 0.5) * 22;
+      depthNormalCoeff = 8 + depthRand * 16;
+    } else if (style === 'ventral') {
+      // Lower side protrusions growing downward/outward from the body.
+      offsetSideCoeff = sideSign * (0.22 + offsetRand * 0.16);
+      offsetNormalCoeff = -(0.55 + offsetRand * 0.32);
+      bendSideCoeff = sideSign * (0.40 + bendRand * 0.22);
+      bendNormalCoeff = -(0.72 + bendRand * 0.18);
+      driftSign = -1;
+      driftMul = tail ? 1.05 : 0.86;
+      bendAmt = 18 + bendRand * 36;
+      depthSideCoeff = (depthRand - 0.5) * 18;
+      depthNormalCoeff = -(4 + depthRand * 12);
+    } else if (style === 'head') {
+      // Front head protrusions, visible whisker/fan style.
+      offsetSideCoeff = sideSign * (0.28 + offsetRand * 0.18);
+      offsetNormalCoeff = 0.20 + offsetRand * 0.34;
+      bendSideCoeff = sideSign * (0.65 + bendRand * 0.28);
+      bendNormalCoeff = 0.50 + bendRand * 0.35;
+      driftSign = 1;
+      driftMul = 1.42;
+      bendAmt = 34 + bendRand * 50;
+      depthSideCoeff = (depthRand - 0.5) * 20;
+      depthNormalCoeff = 4 + depthRand * 14;
+    } else {
+      offsetSideCoeff = sideSign * (0.72 + offsetRand * 0.18);
+      offsetNormalCoeff = 0.00;
+      bendSideCoeff = sideSign * 0.10;
+      bendNormalCoeff = sideSign * 1.0;
+      driftSign = -1;
+      driftMul = tail ? 1.35 : 0.82;
+      bendAmt = 10 + bendRand * 26;
+      depthSideCoeff = (depthRand - 0.5) * 22;
+      depthNormalCoeff = (depthRand - 0.5) * 4;
+    }
+
+    const start = base.clone()
+      .add(frame.side.clone().multiplyScalar(r * offsetSideCoeff))
+      .add(frame.normal.clone().multiplyScalar(r * offsetNormalCoeff));
+
+    const len = (34 + rand(biasSeed + 10.1) * 72) * P.spread * lenMult;
+    const bendDir = frame.side.clone().multiplyScalar(bendSideCoeff)
+      .add(frame.normal.clone().multiplyScalar(bendNormalCoeff)).normalize();
+    const bend = bendDir.multiplyScalar(bendAmt);
+    const drift = frame.tangent.clone().multiplyScalar(driftSign * driftMul * len);
+    const depthCurve = frame.side.clone().multiplyScalar(depthSideCoeff * P.depth)
+      .add(frame.normal.clone().multiplyScalar(depthNormalCoeff * P.depth * 0.35));
+    const c1 = start.clone()
+      .add(frame.tangent.clone().multiplyScalar(driftSign * len * 0.24))
+      .add(bend.clone().multiplyScalar(0.28));
+    const c2 = start.clone()
+      .add(frame.tangent.clone().multiplyScalar(driftSign * len * 0.70))
+      .add(bend.clone().multiplyScalar(0.82))
+      .add(depthCurve.clone());
+    const end = start.clone().add(drift).add(bend).add(depthCurve);
+
+    let prev = null;
+    const samples = P.fiberDots;
+    for (let s = 0; s <= samples; s++) {
+      const t = s / samples;
+      const p = new THREE.Vector3(
+        bez(start.x, c1.x, c2.x, end.x, t),
+        bez(start.y, c1.y, c2.y, end.y, t),
+        bez(start.z, c1.z, c2.z, end.z, t)
+      );
+      p.x = snap(p.x, P.grid * 0.7);
+      p.y = snap(p.y, P.grid * 0.7);
+      p.z = snap(p.z, P.grid * 0.7);
+
+      pointPositions.push(p.x, p.y, p.z);
+      pointSizes.push((0.65 + t * 0.65 + (t > 0.84 ? 0.5 : 0)) * basePointSize * 0.85);
+      dynamicFiberInfo.push({
+        index: dynamicBodyInfo.length + dynamicFiberInfo.length,
+        anchorU, t, sideSign, lenMult, tail, style,
+        offsetSideCoeff, offsetNormalCoeff,
+        bendSideCoeff, bendNormalCoeff,
+        driftSign, driftMul, bendAmt,
+        depthSideCoeff, depthNormalCoeff,
+        len
+      });
+
+      if (mode !== 1 && prev) linePositions.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+      prev = p;
+    }
+  }
+
+  function addOld2DFiber(info) {
+    const ctrl = old2DFiberControl(info, P, 0);
+    let prev = null;
+    const samples = P.fiberDots;
+
+    dynamicFiberInfo.push(info);
+
+    for (let s = 0; s <= samples; s++) {
+      const tt = s / samples;
+      const p = old2DPointOnFiber(ctrl, tt);
+
+      p.x = snap(p.x, P.grid * 0.7);
+      p.y = snap(p.y, P.grid * 0.7);
+      p.z = snap(p.z, P.grid * 0.7);
+
+      pointPositions.push(p.x, p.y, p.z);
+      pointSizes.push((0.62 + tt * 0.85 + (tt > 0.84 ? 0.55 : 0)) * basePointSize * 0.88);
+
+      if (mode !== 1 && prev) linePositions.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+      prev = p;
+    }
+  }
+
+  // 2D-style side protrusions copied conceptually from the old 2D file:
+  // dense fibers grow from BOTH sides of the body, not from the tail.
+  const sideCount = Math.floor(P.sideFiberAmount);
+  for (let i = 0; i < sideCount; i++) {
+    const f = sideCount <= 1 ? 0 : i / (sideCount - 1);
+    const u = 0.07 + f * 0.86;
+    const rr = rand(1000 + i * 9.91);
+    addOld2DFiber({ kind: 'side', u, side: 1, rr, bias: i });
+    addOld2DFiber({ kind: 'side', u, side: -1, rr: rand(1300 + i * 8.7), bias: i + 200 });
+  }
+
+  // Extra long side fans on the front/body area to match the blue sketch.
+  const frontSideCount = Math.floor(P.sideFiberAmount * 0.55);
+  for (let i = 0; i < frontSideCount; i++) {
+    const f = frontSideCount <= 1 ? 0 : i / (frontSideCount - 1);
+    const u = 0.42 + f * 0.44;
+    addOld2DFiber({ kind: 'side', u, side: 1, rr: rand(1600 + i * 7.3), bias: i + 400 });
+    addOld2DFiber({ kind: 'side', u, side: -1, rr: rand(1900 + i * 7.9), bias: i + 600 });
+  }
+
+  // 2D-style head protrusions: visible whisker/fan fibers from the head/front tip.
+  const headCount2D = Math.floor(P.headFiberAmount);
+  for (let i = 0; i < headCount2D; i++) {
+    const f = headCount2D <= 1 ? 0 : i / (headCount2D - 1);
+    const u = clamp(0.78 + f * 0.20 + P.headPos * 0.16, 0.58, 1.0);
+    addOld2DFiber({ kind: 'head', u, side: 1, rr: rand(2300 + i * 6.1), bias: i + 800 });
+    addOld2DFiber({ kind: 'head', u, side: -1, rr: rand(2600 + i * 6.7), bias: i + 1000 });
+  }
+
+  // Tail fibers are now moderate again, so it does not become one mega tail.
+  const tailCount = Math.floor(P.fibers * 0.20);
+  for (let i = 0; i < tailCount; i++) {
+    const rr = rand(500 + i * 5.9);
+    const u = clamp(0.00 + rr * 0.20 + P.tailPos * 0.16, 0.0, 0.42);
+    addOld2DFiber({ kind: 'tail', u, side: rr > 0.5 ? 1 : -1, rr, bias: i + 1200 });
+  }
+
+  const pointGeometry = new THREE.BufferGeometry();
+  pointGeometry.setAttribute('position', new THREE.Float32BufferAttribute(pointPositions, 3));
+  pointGeometry.setAttribute('aSize', new THREE.Float32BufferAttribute(pointSizes, 1));
+
+  const pointMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uPixelRatio: { value: renderer.getPixelRatio() },
+      uBrightness: { value: P.brightness },
+      uColor: { value: new THREE.Color(getCurrentColorHex()) },
+      uBaseSize: { value: 1.0 },
+      uTexture: { value: pointTexture }
+    },
+    vertexShader: `
+      attribute float aSize;
+      uniform float uPixelRatio;
+      uniform float uBaseSize;
+      varying float vAlpha;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float size = aSize * uPixelRatio * uBaseSize * (250.0 / max(40.0, -mvPosition.z));
+        gl_PointSize = max(1.0, size);
+        gl_Position = projectionMatrix * mvPosition;
+        vAlpha = clamp((aSize / 12.0), 0.2, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTexture;
+      uniform float uBrightness;
+      uniform vec3 uColor;
+      varying float vAlpha;
+      void main() {
+        vec4 tex = texture2D(uTexture, gl_PointCoord);
+        float a = tex.a * vAlpha * (0.50 + uBrightness * 0.55);
+        gl_FragColor = vec4(uColor, a);
+      }
+    `
+  });
+
+  pointsObj = new THREE.Points(pointGeometry, pointMaterial);
+  organismGroup.add(pointsObj);
+
+  if (mode !== 1) {
+    const lineGeometry = new THREE.BufferGeometry();
+    lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: getCurrentColorHex(),
+      transparent: true,
+      opacity: mode === 2 ? 0.18 : 0.25,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    linesObj = new THREE.LineSegments(lineGeometry, lineMaterial);
+    organismGroup.add(linesObj);
+  }
+}
+
+function bez(a, b, c, d, t) {
+  const mt = 1 - t;
+  return mt*mt*mt*a + 3*mt*mt*t*b + 3*mt*t*t*c + t*t*t*d;
+}
+
+function updateDynamicMotion(time) {
+  if (!pointsObj) return;
+  const P = params();
+  const pos = pointsObj.geometry.attributes.position.array;
+  let idx = 0;
+
+  const segs = P.segments;
+  const ringCount = Math.max(12, Math.floor(P.bodyDots * 1.7));
+  for (let i = 0; i < segs; i++) {
+    const u = i / (segs - 1);
+    const base = baseSpine(u, P);
+    base.y += Math.sin(time * (0.9 + P.speed * 1.6) + u * 9.0 + seed) * 3.5;
+    base.z += Math.cos(time * (0.8 + P.speed * 1.2) + u * 7.0 + seed) * 5.5 * P.depth;
+    const frame = frameAt(u, P);
+    const r = radiusAt(u, P);
+
+    for (let j = 0; j < ringCount; j++) {
+      const a = (j / ringCount) * Math.PI * 2;
+      const squash = 0.78 + Math.sin(a * 2 + u * 3.4) * 0.10;
+      const twist = Math.sin(time * (0.5 + P.speed) + u * 4.8 + seed * 0.2) * 0.65;
+      const ca = Math.cos(a + twist);
+      const sa = Math.sin(a + twist);
+      const radial = new THREE.Vector3()
+        .copy(frame.side).multiplyScalar(ca * r)
+        .add(new THREE.Vector3().copy(frame.normal).multiplyScalar(sa * r * squash));
+      const p = base.clone().add(radial);
+      p.x = snap(p.x, P.grid);
+      p.y = snap(p.y, P.grid);
+      p.z = snap(p.z, P.grid);
+      pos[idx++] = p.x; pos[idx++] = p.y; pos[idx++] = p.z;
+    }
+  }
+
+  for (let i = 0; i < dynamicFiberInfo.length; i++) {
+    const info = dynamicFiberInfo[i];
+    const ctrl = old2DFiberControl(info, P, time);
+
+    for (let s = 0; s <= P.fiberDots; s++) {
+      const tt = s / P.fiberDots;
+      const p = old2DPointOnFiber(ctrl, tt);
+
+      p.x = snap(p.x, P.grid * 0.7);
+      p.y = snap(p.y, P.grid * 0.7);
+      p.z = snap(p.z, P.grid * 0.7);
+
+      pos[idx++] = p.x;
+      pos[idx++] = p.y;
+      pos[idx++] = p.z;
+    }
+  }
+
+  pointsObj.geometry.attributes.position.needsUpdate = true;
+}
+
+function rebuildLinesFromPoints() {
+  if (!linesObj || !pointsObj) return;
+  const P = params();
+  const positions = pointsObj.geometry.attributes.position.array;
+  const segs = P.segments;
+  const ringCount = Math.max(12, Math.floor(P.bodyDots * 1.7));
+  const linePositions = [];
+  let pointIndex = 0;
+  const ringStarts = [];
+
+  for (let i = 0; i < segs; i++) {
+    ringStarts.push(pointIndex);
+    for (let j = 0; j < ringCount; j++) {
+      const curr = pointIndex + j * 3;
+      if (j > 0 && mode === 0) {
+        const prev = curr - 3;
+        linePositions.push(
+          positions[prev], positions[prev+1], positions[prev+2],
+          positions[curr], positions[curr+1], positions[curr+2]
+        );
+      }
+    }
+    if (mode === 0) {
+      const first = pointIndex;
+      const last = pointIndex + (ringCount - 1) * 3;
+      linePositions.push(
+        positions[first], positions[first+1], positions[first+2],
+        positions[last], positions[last+1], positions[last+2]
+      );
+    }
+    pointIndex += ringCount * 3;
+  }
+
+  if (mode !== 1) {
+    for (let i = 1; i < segs; i++) {
+      const prevStart = ringStarts[i-1];
+      const currStart = ringStarts[i];
+      const step = mode === 2 ? 6 : 4;
+      for (let j = 0; j < ringCount; j += step) {
+        const a = prevStart + (j % ringCount) * 3;
+        const b = currStart + (j % ringCount) * 3;
+        linePositions.push(
+          positions[a], positions[a+1], positions[a+2],
+          positions[b], positions[b+1], positions[b+2]
+        );
+      }
+    }
+
+    while (pointIndex < positions.length) {
+      const start = pointIndex;
+      const fiberVerts = (P.fiberDots + 1) * 3;
+      const end = Math.min(start + fiberVerts, positions.length);
+      for (let i = start + 3; i < end; i += 3) {
+        linePositions.push(
+          positions[i-3], positions[i-2], positions[i-1],
+          positions[i], positions[i+1], positions[i+2]
+        );
+      }
+      pointIndex = end;
+    }
+  }
+
+  linesObj.geometry.dispose();
+  linesObj.geometry = new THREE.BufferGeometry();
+  linesObj.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+}
+
+function updateMaterials() {
+  const P = params();
+  renderer.domElement.style.filter = `contrast(${P.contrast}) brightness(${0.90 + P.brightness * 0.13})`;
+  if (pointsObj) {
+    pointsObj.material.uniforms.uBrightness.value = P.brightness;
+    pointsObj.material.uniforms.uColor.value.setHex(getCurrentColorHex());
+  }
+  if (linesObj) {
+    linesObj.material.opacity = mode === 2 ? 0.18 : 0.25;
+    linesObj.material.color.setHex(getCurrentColorHex());
+  }
+}
+
+Object.values(controls).forEach(el => {
+  updateSliderFill(el);
+  el.addEventListener('input', () => {
+    updateSliderFill(el);
+    updateValues();
+    buildOrganism();
+    updateMaterials();
+  });
+});
+updateValues();
+
+
+document.getElementById('colorCycle').addEventListener('click', () => {
+  colorMode = (colorMode + 1) % colorOptions.length;
+  updateColorButton();
+  updateMaterials();
+});
+
+updateColorButton();
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    mode = Number(btn.dataset.mode);
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    buildOrganism();
+    updateMaterials();
+  });
+});
+
+function resize() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+function animate(now = 0) {
+  requestAnimationFrame(animate);
+  const t = now * 0.001;
+  const P = params();
+
+  updateDynamicMotion(t);
+  if (linesObj) rebuildLinesFromPoints();
+  updateMaterials();
+
+  root.position.set(P.centerX * 120 + interaction.panX, P.centerY * 120 + interaction.panY, 0);
+  organismGroup.scale.setScalar(P.scale);
+  organismGroup.rotation.z = P.tilt + Math.sin(t * 0.38 + seed * 0.03) * 0.05 * P.speed;
+  organismGroup.rotation.y = Math.sin(t * (0.45 + P.speed * 0.8) + seed * 0.1) * (0.25 + P.orbit * 1.45) + interaction.orbitY;
+  organismGroup.rotation.x = Math.cos(t * (0.33 + P.speed * 0.55) + seed * 0.2) * (0.08 + P.depth * 0.78) + interaction.orbitX;
+  organismGroup.position.set(
+    Math.sin(t * 0.55 + seed * 0.1) * 9 * P.orbit,
+    Math.cos(t * 0.42 + seed * 0.07) * 7 * P.speed,
+    Math.sin(t * 0.62 + seed * 0.05) * 32 * P.depth
+  );
+
+  camera.position.x = Math.sin(t * 0.25 + seed * 0.02) * 45 * P.orbit;
+  camera.position.y = Math.cos(t * 0.19 + seed * 0.03) * 18 * P.depth;
+  camera.position.z = (430 - P.depth * 85) / interaction.zoom;
+  camera.lookAt(root.position.x, root.position.y, 0);
+
+  renderer.render(scene, camera);
+}
+
+function randomize() {
+  seed = Math.random() * 9999;
+  controls.grid.value = Math.floor(4 + Math.random() * 22);
+  controls.scale.value = Math.floor(95 + Math.random() * 45);
+  controls.headPos.value = Math.floor(-20 + Math.random() * 40);
+  controls.tailPos.value = Math.floor(-20 + Math.random() * 40);
+  controls.depth.value = Math.floor(55 + Math.random() * 35);
+  controls.orbit.value = Math.floor(65 + Math.random() * 35);
+  controls.segments.value = Math.floor(26 + Math.random() * 18);
+  controls.bodyDots.value = Math.floor(18 + Math.random() * 18);
+  controls.fibers.value = Math.floor(80 + Math.random() * 60);
+  controls.fiberDots.value = Math.floor(18 + Math.random() * 10);
+  controls.headFiberAmount.value = Math.floor(42 + Math.random() * 36);
+  controls.headFiberLength.value = Math.floor(190 + Math.random() * 70);
+  controls.tailFiberLength.value = Math.floor(120 + Math.random() * 90);
+  controls.sideFiberAmount.value = Math.floor(58 + Math.random() * 46);
+  controls.sideFiberLength.value = Math.floor(180 + Math.random() * 80);
+  controls.thickness.value = Math.floor(50 + Math.random() * 30);
+  controls.spread.value = Math.floor(115 + Math.random() * 70);
+  controls.asym.value = Math.floor(35 + Math.random() * 60);
+  controls.speed.value = Math.floor(30 + Math.random() * 45);
+  controls.curl.value = Math.floor(45 + Math.random() * 70);
+  controls.dotSize.value = Math.floor(42 + Math.random() * 18);
+
+  Object.values(controls).forEach(updateSliderFill);
+  updateValues();
+  buildOrganism();
+  updateMaterials();
+}
+
+document.getElementById('randomize').addEventListener('click', randomize);
+
+document.getElementById('exportPng').addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const link = document.createElement('a');
+  link.download = 'real-3d-digital-organism.png';
+  link.href = renderer.domElement.toDataURL('image/png');
+  link.click();
+});
+
+const gltfExporter = new GLTFExporter();
+
+function exportGLB() {
+  try {
+    const exportGroup = organismGroup.clone(true);
+    exportGroup.name = 'DigitalOrganism';
+    exportGroup.updateMatrixWorld(true);
+
+    gltfExporter.parse(
+      exportGroup,
+      result => {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = 'real-3d-digital-organism.glb';
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      },
+      error => {
+        console.error(error);
+        alert('GLB export failed in this browser.');
+      },
+      { binary: true, onlyVisible: true }
+    );
+  } catch (error) {
+    console.error(error);
+    alert('GLB export failed in this browser.');
+  }
+}
+
+document.getElementById('exportGlb').addEventListener('click', exportGLB);
+
+
+
+
+
+function exportOBJMesh() {
+  try {
+    if (!pointsObj || !pointsObj.geometry || !pointsObj.geometry.attributes.position) {
+      alert('Nothing to export yet.');
+      return;
+    }
+
+    organismGroup.updateMatrixWorld(true);
+
+    const sourcePositions = pointsObj.geometry.attributes.position.array;
+    const obj = [];
+    obj.push('# Digital Organism OBJ mesh export');
+    obj.push('# Houdini-friendly: dots become tiny triangular mesh particles, lines become thin mesh ribbons.');
+    obj.push('o DigitalOrganism_Mesh');
+
+    let vertexCount = 0;
+
+    function addVertex(v) {
+      obj.push('v ' + v.x.toFixed(6) + ' ' + v.y.toFixed(6) + ' ' + v.z.toFixed(6));
+      vertexCount++;
+      return vertexCount;
+    }
+
+    function addFace(a, b, c) {
+      obj.push('f ' + a + ' ' + b + ' ' + c);
+    }
+
+    function addTinyTriangle(center, size, twist) {
+      const c = center.clone().applyMatrix4(organismGroup.matrixWorld);
+
+      // Three small vertices around each dot. This imports visibly in Houdini as mesh,
+      // unlike loose points/OBJ p primitives which can appear empty in some File SOP settings.
+      const a0 = twist;
+      const a1 = twist + Math.PI * 2 / 3;
+      const a2 = twist + Math.PI * 4 / 3;
+
+      const v1 = addVertex(new THREE.Vector3(c.x + Math.cos(a0) * size, c.y + Math.sin(a0) * size, c.z));
+      const v2 = addVertex(new THREE.Vector3(c.x + Math.cos(a1) * size, c.y + Math.sin(a1) * size, c.z));
+      const v3 = addVertex(new THREE.Vector3(c.x + Math.cos(a2) * size, c.y + Math.sin(a2) * size, c.z));
+
+      addFace(v1, v2, v3);
+    }
+
+    function addLineRibbon(a, b, thickness) {
+      const pa = a.clone().applyMatrix4(organismGroup.matrixWorld);
+      const pb = b.clone().applyMatrix4(organismGroup.matrixWorld);
+      const dir = pb.clone().sub(pa);
+      if (dir.lengthSq() < 0.000001) return;
+      dir.normalize();
+
+      let up = new THREE.Vector3(0, 0, 1);
+      if (Math.abs(dir.dot(up)) > 0.92) up = new THREE.Vector3(0, 1, 0);
+
+      const side = new THREE.Vector3().crossVectors(dir, up).normalize().multiplyScalar(thickness);
+
+      const v1 = addVertex(pa.clone().add(side));
+      const v2 = addVertex(pa.clone().sub(side));
+      const v3 = addVertex(pb.clone().sub(side));
+      const v4 = addVertex(pb.clone().add(side));
+
+      addFace(v1, v2, v3);
+      addFace(v1, v3, v4);
+    }
+
+    // Limit mesh count so phone/browser export does not fail, but still imports visibly.
+    const pointTotal = sourcePositions.length / 3;
+    const maxPointTriangles = 18000;
+    const pointStep = Math.max(1, Math.ceil(pointTotal / maxPointTriangles));
+    const pointSize = 0.75;
+
+    for (let pointIndex = 0, i = 0; i < sourcePositions.length; i += 3, pointIndex++) {
+      if (pointIndex % pointStep !== 0) continue;
+      addTinyTriangle(
+        new THREE.Vector3(sourcePositions[i], sourcePositions[i + 1], sourcePositions[i + 2]),
+        pointSize,
+        (pointIndex % 17) * 0.37
+      );
+    }
+
+    // Lines as thin ribbons, also limited for file size.
+    if (linesObj && linesObj.geometry && linesObj.geometry.attributes.position) {
+      const lp = linesObj.geometry.attributes.position.array;
+      const lineTotal = lp.length / 6;
+      const maxLineRibbons = 22000;
+      const lineStep = Math.max(1, Math.ceil(lineTotal / maxLineRibbons));
+
+      for (let lineIndex = 0, i = 0; i < lp.length - 5; i += 6, lineIndex++) {
+        if (lineIndex % lineStep !== 0) continue;
+        addLineRibbon(
+          new THREE.Vector3(lp[i], lp[i + 1], lp[i + 2]),
+          new THREE.Vector3(lp[i + 3], lp[i + 4], lp[i + 5]),
+          0.22
+        );
+      }
+    }
+
+    if (vertexCount < 3) {
+      alert('OBJ export failed: no mesh geometry was generated.');
+      return;
+    }
+
+    const blob = new Blob([obj.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = 'real-3d-digital-organism-houdini-mesh.obj';
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  } catch (error) {
+    console.error(error);
+    alert('OBJ export failed: ' + (error && error.message ? error.message : 'unknown error'));
+  }
+}
+document.getElementById('exportObj').addEventListener('click', exportOBJMesh);
+
+function getBestVideoMimeType() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  const types = [
+    'video/mp4;codecs=h264',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ];
+  return types.find(type => MediaRecorder.isTypeSupported(type)) || '';
+}
+
+function exportVideoSequence() {
+  const btn = document.getElementById('exportMp4');
+  if (isRecordingVideo) return;
+  if (!renderer.domElement.captureStream || typeof MediaRecorder === 'undefined') {
+    alert('Video export is not supported in this browser. Try Chrome or Edge on desktop.');
+    return;
+  }
+
+  isRecordingVideo = true;
+  btn.disabled = true;
+  btn.textContent = 'Recording 15s';
+
+  const stream = renderer.domElement.captureStream(30);
+  const mimeType = getBestVideoMimeType();
+  const chunks = [];
+  let recorder;
+
+  try {
+    recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  } catch (error) {
+    try {
+      recorder = new MediaRecorder(stream);
+    } catch (fallbackError) {
+      stream.getTracks().forEach(track => track.stop());
+      btn.disabled = false;
+      btn.textContent = 'Export .MP4';
+      isRecordingVideo = false;
+      alert('Video export failed in this browser.');
+      return;
+    }
+  }
+
+  recorder.ondataavailable = event => {
+    if (event.data && event.data.size > 0) chunks.push(event.data);
+  };
+
+  recorder.onstop = () => {
+    const finalType = recorder.mimeType || mimeType || 'video/webm';
+    const isMp4 = finalType.includes('mp4');
+    const extension = isMp4 ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type: finalType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `real-3d-digital-organism-15sec.${extension}`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    stream.getTracks().forEach(track => track.stop());
+    btn.disabled = false;
+    btn.textContent = 'Export .MP4';
+    isRecordingVideo = false;
+    if (!isMp4) alert('This browser does not support direct MP4 recording. Exported WEBM instead.');
+  };
+
+  recorder.start();
+  setTimeout(() => {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  }, 15000);
+}
+
+document.getElementById('exportMp4').addEventListener('click', exportVideoSequence);
+
+buildOrganism();
+updateMaterials();
+resize();
+animate();
+</script>
+</body>
+</html>
