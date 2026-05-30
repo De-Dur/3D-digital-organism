@@ -6,8 +6,6 @@ Interactive browser-based generative artwork built as a real-time 3D digital org
 
 👉 **[Open Real 3D Digital Organism](https://De-Dur.github.io/3D-digital-organism/)**
 
-Replace this link with your final GitHub Pages link after publishing.
-
 ## What this project does
 
 Real 3D Digital Organism creates a living synthetic creature directly in the browser.  
